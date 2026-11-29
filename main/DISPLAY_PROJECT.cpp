@@ -80,6 +80,17 @@ void display_task(void *arg)
 
         xSemaphoreTake(data_mutex, portMAX_DELAY);
         uint8_t requested_brightness = g_brightness;
+
+        time_t now;
+        struct tm timeinfo;
+        time(&now);
+        localtime_r(&now, &timeinfo);
+
+        if (timeinfo.tm_hour > 0 && timeinfo.tm_hour < 6)
+        {
+            requested_brightness = 1;
+        }
+
         xSemaphoreGive(data_mutex);
         if (requested_brightness != g_applied_brightness)
         {
@@ -96,11 +107,6 @@ void display_task(void *arg)
         uint64_t flight_elapsed_ms = flight_active ? nowMs - g_flightStartMs : 0;
         xSemaphoreGive(data_mutex);
 
-        time_t now;
-        struct tm ti;
-        time(&now);
-        localtime_r(&now, &ti);
-
         UG_FillScreen(DISPLAY_BLACK);
         if (provisioning_active)
         {
@@ -112,7 +118,7 @@ void display_task(void *arg)
         }
         else
         {
-            drawClockZone(&ti);
+            drawClockZone(&timeinfo);
 
             if (flight_active)
                 drawFlightZone(flight_elapsed_ms);
@@ -122,7 +128,7 @@ void display_task(void *arg)
                 drawWeatherZone();
             }
 
-            drawSeparators(ti.tm_sec, !flight_active);
+            drawSeparators(timeinfo.tm_sec, !flight_active);
             drawBorder(true);
         }
         // Swap back-buffer to screen
